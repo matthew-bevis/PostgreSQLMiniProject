@@ -1,0 +1,21 @@
+﻿PostgreSQL Mini-Project Report
+1. Write a SQL Query to find all the conferences held in 2018 that have published at least 200 papers in a single decade.Please note, conferences may be annual conferences, such as KDD. Each year a different number of conferences are held. You should list conferences multiple times if they appear in multiple years.
+   1. To improve query performance I implemented indexes on proceedings.booktitle, inproceedings.booktitle, and inproceedings.year to increase the query execution speed avoiding costly parallel sequential scans cutting down almost 1.2 million rows.  
+   2. New indexes were created on proceedings.booktitle, inproceedings.booktitle, and inproceedings.year.
+   3. The decrease in runtime with and without the indexes were negligible, from about ~265 ms without, and ~255 ms with indexes, therefore PostgreSQL’s parallel execution and caching is just about as good as indexing in this case.
+2. Write a SQL Query to find all the authors who published at least 10 PVLDB papers and at least 10 SIGMOD papers. You may need to do some legwork here to see how the DBLP spells the names of various conferences and journals.
+   1. The original query required scanning over a million rows across the proceedings and inproceedings tables.  Using indexes on the booktitle columns in both tables reduced the runtime almost in half.
+   2. Indexes were created on proceeding.booktitle and inproceedings.booktitle 
+   3. Before indexing, the query runtime was ~808 ms with parallel scans on both tables.  After indexing the runtime was cut by over 50% resulting in a runtime of ~365 ms.
+3. Write a SQL Query to find the total number of conference publications for each decade, starting from 1970 and ending in 2019. For instance, to find the total papers from the 1970s you would sum the totals from 1970, 1971,1972…1978, up to 1979. Please do this for the decades 1970, 1980, 1990, 2000, and 2010.
+   1. I attempted to improve performance by indexing the year column of the inproceedings table to speed up filtering and grouping by decade.
+   2. An index was created on inproceedings.year
+   3. Execution time with and without indexes resulted in very similar run times with a negligible difference in performance – about 10 ms.  Without indexes the runtime was ~1034 ms, ~1020 ms with indexes.  An index is not effective in this case because the query is scanning across every row for the year rather than a selective query that is searching for a specific year for example.
+4. Write a SQL Query to find the top 10 authors publishing in journals and conferences whose titles contain the word data. These will likely be some of the people at the cutting edge of data science and data analytics.
+   1. The query that I originally drafted had a runtime of around 3 minutes before breaking the query down into 2 parts with a ‘UNION ALL’ call between them.  
+   2. Indexes were implemented on the proceedings.title and inproceedings.title using the pg_trgm extension
+   3. After breaking the query into 2 parts, the query's runtime was reduced to ~12 s.  Through use of the pg_trgm extension with indexes on the proceedings.title and inproceedings.title using said extension the query runtime was reduced by another second to ~11 s.
+5. Write a SQL query to find the names of all conferences, happening in June, where the proceedings contain more than 100 publications. Proceedings and inproceedings are classified under conferences- according to the dblp website, so make sure you use both tables and use the proper attribute year.
+   1. From the initial query, there were bottlenecks in searching for the book title and year in conjunction with one another.  A composite index was needed to lookup the conference and year directly.
+   2. A composite index on inproceedings(booktitle, year) and proceedings(booktitle, year) were implemented.
+   3. As a result of the composite index, the runtime of the query was significantly reduced from ~5.6 s to just ~1019 ms, about 5x faster.
